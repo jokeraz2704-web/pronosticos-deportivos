@@ -1,8 +1,6 @@
-import streamlit as st
 import numpy as np
 import pandas as pd
 from scipy.stats import poisson
-import requests
 
 # Configuración de la página
 st.set_page_config(
@@ -10,14 +8,49 @@ st.set_page_config(
     layout="wide",
 )
 
-# TU CLAVE DE API
-API_KEY = "d58d70bba0a446b5a23bf7f20914eb90"
-API_URL = "https://api.football-data.org/v4/matches?status=SCHEDULED"
+# Datos de todas las ligas solicitadas
+data = {
+    "LaLiga": [
+        {"id": 1, "local": "Deportivo La Coruña", "visitante": "Real Madrid", "fecha": "2026-12-19", "local_g_fav": 1.1, "local_g_rec": 1.6, "visitante_g_fav": 2.4, "visitante_g_rec": 0.8, "local_cor": 4.5, "visitante_cor": 6.8, "local_tar": 2.2, "visitante_tar": 1.7},
+        {"id": 2, "local": "Barcelona", "visitante": "Atlético Madrid", "fecha": "2026-12-20", "local_g_fav": 2.3, "local_g_rec": 0.8, "visitante_g_fav": 1.6, "visitante_g_rec": 1.0, "local_cor": 6.2, "visitante_cor": 5.4, "local_tar": 1.8, "visitante_tar": 2.4},
+    ],
+    "Premier League": [
+        {"id": 3, "local": "Arsenal", "visitante": "Chelsea", "fecha": "2026-12-19", "local_g_fav": 2.1, "local_g_rec": 0.9, "visitante_g_fav": 1.7, "visitante_g_rec": 1.3, "local_cor": 7.1, "visitante_cor": 5.4, "local_tar": 1.5, "visitante_tar": 2.2},
+        {"id": 4, "local": "Liverpool", "visitante": "Tottenham", "fecha": "2026-12-20", "local_g_fav": 2.5, "local_g_rec": 1.0, "visitante_g_fav": 2.3, "visitante_g_rec": 1.1, "local_cor": 7.5, "visitante_cor": 6.2, "local_tar": 1.6, "visitante_tar": 1.9},
+    ],
+    "Serie A": [
+        {"id": 7, "local": "Inter de Milán", "visitante": "AC Milan", "fecha": "2026-12-20", "local_g_fav": 2.2, "local_g_rec": 0.8, "visitante_g_fav": 1.8, "visitante_g_rec": 1.1, "local_cor": 6.4, "visitante_cor": 5.8, "local_tar": 2.0, "visitante_tar": 2.3},
+        {"id": 8, "local": "Juventus", "visitante": "Napoli", "fecha": "2026-12-20", "local_g_fav": 1.7, "local_g_rec": 0.6, "visitante_g_fav": 1.9, "visitante_g_rec": 1.0, "local_cor": 5.9, "visitante_cor": 6.1, "local_tar": 1.9, "visitante_tar": 2.1},
+    ],
+    "Bundesliga": [
+        {"id": 9, "local": "Bayern Múnich", "visitante": "Borussia Dortmund", "fecha": "2026-12-19", "local_g_fav": 2.8, "local_g_rec": 0.9, "visitante_g_fav": 2.1, "visitante_g_rec": 1.3, "local_cor": 8.1, "visitante_cor": 6.5, "local_tar": 1.4, "visitante_tar": 1.9},
+        {"id": 10, "local": "Bayer Leverkusen", "visitante": "RB Leipzig", "fecha": "2026-12-20", "local_g_fav": 2.3, "local_g_rec": 1.0, "visitante_g_fav": 2.0, "visitante_g_rec": 1.2, "local_cor": 6.8, "visitante_cor": 6.0, "local_tar": 1.7, "visitante_tar": 2.0},
+    ],
+    "Liga Portugal": [
+        {"id": 11, "local": "Sporting CP", "visitante": "FC Porto", "fecha": "2026-12-20", "local_g_fav": 2.4, "local_g_rec": 0.7, "visitante_g_fav": 2.0, "visitante_g_rec": 0.9, "local_cor": 6.3, "visitante_cor": 5.5, "local_tar": 1.8, "visitante_tar": 2.2},
+    ],
+    "Eredivisie": [
+        {"id": 12, "local": "PSV Eindhoven", "visitante": "Ajax", "fecha": "2026-12-19", "local_g_fav": 2.6, "local_g_rec": 0.8, "visitante_g_fav": 2.1, "visitante_g_rec": 1.1, "local_cor": 7.3, "visitante_cor": 6.4, "local_tar": 1.5, "visitante_tar": 1.8},
+    ],
+    "Süper Lig (Turquía)": [
+        {"id": 13, "local": "Galatasaray", "visitante": "Fenerbahçe", "fecha": "2026-12-20", "local_g_fav": 2.4, "local_g_rec": 0.8, "visitante_g_fav": 2.2, "visitante_g_rec": 0.9, "local_cor": 7.2, "visitante_cor": 6.1, "local_tar": 2.2, "visitante_tar": 2.5},
+    ],
+    "Brasileirão": [
+        {"id": 14, "local": "Flamengo", "visitante": "Palmeiras", "fecha": "2026-12-21", "local_g_fav": 2.1, "local_g_rec": 0.9, "visitante_g_fav": 1.9, "visitante_g_rec": 1.0, "local_cor": 6.8, "visitante_cor": 6.0, "local_tar": 2.3, "visitante_tar": 2.4},
+    ],
+    "Liga Profesional Argentina": [
+        {"id": 15, "local": "River Plate", "visitante": "Boca Juniors", "fecha": "2026-12-21", "local_g_fav": 2.0, "local_g_rec": 0.7, "visitante_g_fav": 1.7, "visitante_g_rec": 0.9, "local_cor": 6.5, "visitante_cor": 5.9, "local_tar": 2.5, "visitante_tar": 2.7},
+    ],
+    "UEFA Champions League": [
+        {"id": 5, "local": "Real Madrid", "visitante": "Bayern Múnich", "fecha": "2027-02-16", "local_g_fav": 2.4, "local_g_rec": 0.9, "visitante_g_fav": 2.2, "visitante_g_rec": 1.0, "local_cor": 6.8, "visitante_cor": 6.0, "local_tar": 1.9, "visitante_tar": 2.1},
+        {"id": 6, "local": "Paris Saint-Germain", "visitante": "Manchester City", "fecha": "2027-02-17", "local_g_fav": 2.1, "local_g_rec": 1.1, "visitante_g_fav": 2.5, "visitante_g_rec": 0.9, "local_cor": 6.5, "visitante_cor": 6.9, "local_tar": 2.0, "visitante_tar": 1.8},
+    ],
+}
 
 # Motor de cálculo Poisson
-def calcular_pronosticos(local_g_fav, visitante_g_fav, local_cor=6.5, visitante_cor=5.8, local_tar=2.0, visitante_tar=2.0):
-    lam_local = local_g_fav * 1.1
-    lam_visit = visitante_g_fav * 0.9
+def calcular_pronosticos(partido):
+    lam_local = partido["local_g_fav"] * 1.1
+    lam_visit = partido["visitante_g_fav"] * 0.9
     
     max_goles = 6
     x = np.arange(0, max_goles + 1)
@@ -37,8 +70,8 @@ def calcular_pronosticos(local_g_fav, visitante_g_fav, local_cor=6.5, visitante_
     idx_max = np.unravel_index(np.argmax(matrix), matrix.shape)
     marcador_exacto = f"{idx_max[0]}-{idx_max[1]}"
     
-    exp_corners = (local_cor + visitante_cor) / 2
-    exp_tarjetas = (local_tar + visitante_tar)
+    exp_corners = (partido["local_cor"] + partido["visitante_cor"]) / 2
+    exp_tarjetas = (partido["local_tar"] + partido["visitante_tar"])
     
     return {
         "1": round(win_local * 100, 1),
@@ -52,52 +85,32 @@ def calcular_pronosticos(local_g_fav, visitante_g_fav, local_cor=6.5, visitante_
         "tarjetas": round(exp_tarjetas, 1)
     }
 
-# Función para consultar la API en vivo
-def obtener_partidos_api():
-    headers = {"X-Auth-Token": API_KEY}
-    try:
-        response = requests.get(API_URL, headers=headers)
-        if response.status_code == 200:
-            data = response.json()
-            matches = data.get("matches", [])
-            
-            partidos_procesados = []
-            for match in matches:
-                liga = match.get("competition", {}).get("name", "Otra Competición")
-                fecha = match.get("utcDate", "")[:10]
-                local = match.get("homeTeam", {}).get("name", "Desconocido")
-                visitante = match.get("awayTeam", {}).get("name", "Desconocido")
-                
-                # Asignamos estadísticas por defecto para el cálculo Poisson
-                # (Se mantienen promedios competitivos mientras la API trae los eventos)
-                stats = calcular_pronosticos(2.2, 1.8)
-                
-                partidos_procesados.append({
-                    "liga": liga,
-                    "fecha": fecha,
-                    "local": local,
-                    "visitante": visitante,
-                    **stats
-                })
-            return partidos_procesados
-        else:
-            st.error(f"Error al conectar con la API (Código: {response.status_code})")
-            return []
-    except Exception as e:
-        st.error(f"No se pudieron cargar los datos: {e}")
-        return []
-
 # Interfaz
-st.title("⚽ Pronósticos Deportivos Pro (En Vivo)")
+st.title("⚽ Pronósticos Deportivos Pro")
 
-todos_partidos = obtener_partidos_api()
+# Filtros laterales
+st.sidebar.header("Filtros de Competición")
+ligas_seleccionadas = st.sidebar.multiselect(
+    "Selecciona las ligas a revisar:",
+    list(data.keys()),
+    default=list(data.keys())
+)
 
-if todos_partidos:
-    df_partidos = pd.DataFrame(todos_partidos)
+todos_partidos = []
+for liga in ligas_seleccionadas:
+    for p in data[liga]:
+        preds = calcular_pronosticos(p)
+        p_info = p.copy()
+        p_info["liga"] = liga
+        p_info.update(preds)
+        todos_partidos.append(p_info)
+
+df_partidos = pd.DataFrame(todos_partidos)
+if not df_partidos.empty:
     df_partidos["max_prob"] = df_partidos[["1", "2"]].max(axis=1)
     df_partidos = df_partidos.sort_values(by="max_prob", ascending=False)
 
-    st.subheader(f"Partidos Próximos Ordenados por Probabilidad ({len(df_partidos)} encuentros)")
+    st.subheader("Partidos Ordenados por Mayor Probabilidad")
     
     for idx, row in df_partidos.iterrows():
         with st.container(border=True):
@@ -122,4 +135,4 @@ if todos_partidos:
                 st.write(f"Corneres: ~{row['corners']}")
                 st.write(f"Tarjetas: ~{row['tarjetas']}")
 else:
-    st.info("Buscando partidos en el servidor...")
+    st.info("Selecciona al menos una liga en el menú lateral.")
