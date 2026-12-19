@@ -1,3 +1,4 @@
+import streamlit as st
 import numpy as np
 import pandas as pd
 from scipy.stats import poisson
@@ -8,7 +9,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# Datos de todas las ligas solicitadas
+# Datos estructurados de ligas
 data = {
     "LaLiga": [
         {"id": 1, "local": "Deportivo La Coruña", "visitante": "Real Madrid", "fecha": "2026-12-19", "local_g_fav": 1.1, "local_g_rec": 1.6, "visitante_g_fav": 2.4, "visitante_g_rec": 0.8, "local_cor": 4.5, "visitante_cor": 6.8, "local_tar": 2.2, "visitante_tar": 1.7},
@@ -51,28 +52,28 @@ data = {
 def calcular_pronosticos(partido):
     lam_local = partido["local_g_fav"] * 1.1
     lam_visit = partido["visitante_g_fav"] * 0.9
-    
+
     max_goles = 6
     x = np.arange(0, max_goles + 1)
     prob_l = poisson.pmf(x, lam_local)
     prob_v = poisson.pmf(x, lam_visit)
-    
+
     matrix = np.outer(prob_l, prob_v)
-    
+
     win_local = np.sum(np.tril(matrix, -1))
     empate = np.sum(np.diag(matrix))
     win_visitante = np.sum(np.triu(matrix, 1))
-    
+
     over_25 = 1 - np.sum(matrix[0:3, 0:3])
     under_25 = 1 - over_25
     btts = (1 - prob_l[0]) * (1 - prob_v[0])
-    
+
     idx_max = np.unravel_index(np.argmax(matrix), matrix.shape)
     marcador_exacto = f"{idx_max[0]}-{idx_max[1]}"
-    
+
     exp_corners = (partido["local_cor"] + partido["visitante_cor"]) / 2
     exp_tarjetas = (partido["local_tar"] + partido["visitante_tar"])
-    
+
     return {
         "1": round(win_local * 100, 1),
         "X": round(empate * 100, 1),
@@ -82,7 +83,7 @@ def calcular_pronosticos(partido):
         "btts": round(btts * 100, 1),
         "marcador": marcador_exacto,
         "corners": round(exp_corners, 1),
-        "tarjetas": round(exp_tarjetas, 1)
+        "tarjetas": round(exp_tarjetas, 1),
     }
 
 # Interfaz
@@ -93,7 +94,7 @@ st.sidebar.header("Filtros de Competición")
 ligas_seleccionadas = st.sidebar.multiselect(
     "Selecciona las ligas a revisar:",
     list(data.keys()),
-    default=list(data.keys())
+    default=list(data.keys()),
 )
 
 todos_partidos = []
@@ -111,28 +112,28 @@ if not df_partidos.empty:
     df_partidos = df_partidos.sort_values(by="max_prob", ascending=False)
 
     st.subheader("Partidos Ordenados por Mayor Probabilidad")
-    
+
     for idx, row in df_partidos.iterrows():
         with st.container(border=True):
             col1, col2, col3, col4 = st.columns([2, 1, 1.5, 1.5])
-            
+
             with col1:
                 st.caption(f"🏆 {row['liga']} | Fecha: {row['fecha']}")
                 st.markdown(f"**{row['local']}** vs **{row['visitante']}**")
                 st.caption(f"Marcador más probable: **{row['marcador']}**")
-                
+
             with col2:
                 st.write("**Probabilidades 1X2**")
                 st.write(f"1: {row['1']}% | X: {row['X']}% | 2: {row['2']}%")
-                
+
             with col3:
                 st.write("**Goles y Ambos Anotan**")
                 st.write(f"📈 +2.5 Goles: {row['over_2.5']}%")
                 st.write(f"🤝 Ambos Anotan: {row['btts']}%")
-                
+
             with col4:
                 st.write("**Estadísticas Esperadas**")
-                st.write(f"Corneres: ~{row['corners']}")
+                st.write(f"Córneres: ~{row['corners']}")
                 st.write(f"Tarjetas: ~{row['tarjetas']}")
 else:
     st.info("Selecciona al menos una liga en el menú lateral.")
