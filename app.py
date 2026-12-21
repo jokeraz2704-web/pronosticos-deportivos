@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 from scipy.stats import poisson
 
-st.set_config(
+st.set_page_config(
     page_title="Pronósticos Deportivos Pro", layout="wide"
 )
 
@@ -98,7 +98,6 @@ menu_ligas = st.sidebar.selectbox(
 
 st.subheader(f"Partidos Destacados - {menu_ligas}")
 
-# Mostrar análisis del partido
 res = calcular_pronostico_completo(
     "Real Madrid", visitas_loc, visitas_vis, baseline, baseline, baseline
 )
